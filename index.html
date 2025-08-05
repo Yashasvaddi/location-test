@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Live Location Tracker</title>
+  <title>Live Location + Audio + Camera Tracker</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
@@ -10,15 +10,34 @@
     html, body {
       height: 100%;
       margin: 0;
+      display: flex;
+      flex-direction: column;
     }
     #map {
-      height: 100%;
+      height: 40%;
       width: 100%;
+    }
+    #media-container {
+      display: flex;
+      flex-direction: column;
+      height: 60%;
+      padding: 10px;
+      background: #f0f0f0;
+    }
+    video, audio {
+      width: 100%;
+      max-height: 45%;
+      margin-top: 10px;
+      border: 1px solid #ccc;
     }
   </style>
 </head>
 <body>
   <div id="map"></div>
+  <div id="media-container">
+    <video id="camera" autoplay muted></video>
+    <audio id="microphone" controls></audio>
+  </div>
 
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
@@ -41,16 +60,12 @@
           const accuracy = position.coords.accuracy;
 
           const latlng = [lat, lng];
-
-          // Move the map view to the new location
           map.setView(latlng, 16);
 
-          // If marker already exists, just update position
           if (marker) {
             marker.setLatLng(latlng);
             circle.setLatLng(latlng).setRadius(accuracy);
           } else {
-            // Create marker and circle on first position
             marker = L.marker(latlng).addTo(map);
             circle = L.circle(latlng, {
               radius: accuracy,
@@ -70,6 +85,47 @@
     } else {
       alert('Geolocation is not supported by your browser.');
     }
+
+    // Access camera and microphone
+    async function setupMedia() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: true
+        });
+
+        // Display camera
+        const videoElement = document.getElementById('camera');
+        videoElement.srcObject = stream;
+
+        // Record audio to play back
+        const audioChunks = [];
+        const mediaRecorder = new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = event => {
+          audioChunks.push(event.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+          const audioUrl = URL.createObjectURL(audioBlob);
+          document.getElementById('microphone').src = audioUrl;
+        };
+
+        mediaRecorder.start();
+
+        // Auto stop recording after 30 seconds (or change duration)
+        setTimeout(() => {
+          mediaRecorder.stop();
+        }, 30000);
+
+      } catch (err) {
+        alert("Error accessing camera/microphone: " + err.message);
+      }
+    }
+
+    // Request camera + mic on page load
+    setupMedia();
   </script>
 </body>
 </html>
