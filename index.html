@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Live Location Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    #map {
+      height: 100%;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    // Initialize the map
+    const map = L.map('map').setView([0, 0], 13);
+    let marker, circle;
+
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Watch user's location
+    if (navigator.geolocation) {
+      navigator.geolocation.watchPosition(
+        position => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          const accuracy = position.coords.accuracy;
+
+          const latlng = [lat, lng];
+
+          // Move the map view to the new location
+          map.setView(latlng, 16);
+
+          // If marker already exists, just update position
+          if (marker) {
+            marker.setLatLng(latlng);
+            circle.setLatLng(latlng).setRadius(accuracy);
+          } else {
+            // Create marker and circle on first position
+            marker = L.marker(latlng).addTo(map);
+            circle = L.circle(latlng, {
+              radius: accuracy,
+              color: 'blue',
+              fillOpacity: 0.1
+            }).addTo(map);
+          }
+        },
+        error => {
+          alert('Error getting location: ' + error.message);
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 1000
+        }
+      );
+    } else {
+      alert('Geolocation is not supported by your browser.');
+    }
+  </script>
+</body>
+</html>
